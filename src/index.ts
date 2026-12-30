@@ -5,11 +5,7 @@ import { validate, update, validateFromUrl } from './commands';
 import { config } from './utils';
 import { logger } from './logger';
 
-main().catch(error => {
-  logger.error(`Encountered an unexpected error: ${error}`);
-});
-
-async function main() {
+export function createProgram(): Command {
   const program = new Command()
     .name('cms-mrf-validator')
     .description('Tool for validating health coverage machine-readable files.')
@@ -61,14 +57,8 @@ async function main() {
     )
     .option('-y, --yes-all', 'automatically respond "yes" to confirmation prompts')
     .option('-a, --all-errors', 'continue validating after errors are found')
-    .action((dataUrl, options) => {
-      validateFromUrl(dataUrl, options).then(result => {
-        if (result) {
-          process.exitCode = 0;
-        } else {
-          process.exitCode = 1;
-        }
-      });
+    .action(async (dataUrl, options) => {
+      await validateFromUrl(dataUrl, options);
     });
 
   program
@@ -76,5 +66,15 @@ async function main() {
     .description('Update the available schemas from the CMS repository.')
     .action(update);
 
-  program.parseAsync(process.argv);
+  return program;
+}
+
+async function main() {
+  await createProgram().parseAsync(process.argv);
+}
+
+if (require.main === module) {
+  main().catch(error => {
+    logger.error(`Encountered an unexpected error: ${error}`);
+  });
 }
